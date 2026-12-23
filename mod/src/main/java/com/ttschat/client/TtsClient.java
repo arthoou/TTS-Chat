@@ -13,6 +13,7 @@ public final class TtsClient {
 
     /** Called once on the physical client. */
     public static void init() {
+        ClientSmoke.start();
         // Plasmo Voice has no plugin discovery for us: its addon is loaded by hand, and only
         // when the mod is there. Simple Voice Chat finds its plugin on its own.
         if (Platform.get().isModLoaded("plasmovoice")) {

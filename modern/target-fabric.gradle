@@ -10,3 +10,15 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
+
+loom {
+    runs {
+        client {
+            runDir 'run-client'
+            // tools/client-run.sh joins a dev server straight from boot (-Psu.joinPort=<port>).
+            if (project.hasProperty('su.joinPort')) {
+                programArgs '--username', 'TtsPlayer', '--quickPlayMultiplayer', "127.0.0.1:${project.property('su.joinPort')}"
+            }
+        }
+    }
+}

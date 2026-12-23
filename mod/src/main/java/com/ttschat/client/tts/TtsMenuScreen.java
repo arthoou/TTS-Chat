@@ -282,6 +282,7 @@ public final class TtsMenuScreen extends TtsScreen {
 
     @Override
     protected void renderBack(Gfx graphics, int mouseX, int mouseY, float partialTick) {
+        com.ttschat.client.ClientSmoke.menuRendered();
 
         int right = panelLeft + panelWidth;
         int bottom = panelTop + panelHeight;

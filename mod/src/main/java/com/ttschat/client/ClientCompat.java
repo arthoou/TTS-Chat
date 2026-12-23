@@ -39,4 +39,17 @@ public final class ClientCompat {
         //$$ minecraft.player.chat("/" + command);
         //#endif
     }
+
+    /** Sends a chat line as if typed. */
+    public static void sendChat(String text) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.getConnection() == null) {
+            return;
+        }
+        //#if MC>=1.19.3
+        minecraft.getConnection().sendChat(text);
+        //#else
+        //$$ minecraft.player.chat(text);
+        //#endif
+    }
 }

@@ -101,6 +101,15 @@ loom {
     runs {
         client {
             runDir 'run-client'
+            // tools/client-run.sh joins a dev server straight from boot (-Psu.joinPort=<port>).
+            if (project.hasProperty('su.joinPort')) {
+                programArgs '--username', 'TtsPlayer'
+                if (mc == '1.18.2') {
+                    programArgs '--server', '127.0.0.1', '--port', project.property('su.joinPort')
+                } else {
+                    programArgs '--quickPlayMultiplayer', "127.0.0.1:${project.property('su.joinPort')}"
+                }
+            }
         }
     }
     if (isForge) {
@@ -183,6 +192,11 @@ def metadata = [
 ]
 
 processResources {
+    // JLayer (LGPL, unmodified) decodes the TTS MP3 inside the game. Its classes ship with the mod's
+    // own classes (so dev runs see them too) and no loader needs to know about them.
+    from({ zipTree(rootProject.file('lib/jlayer-1.0.1.jar')) }) {
+        exclude 'META-INF/**'
+    }
     inputs.properties metadata
     filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
         expand metadata
@@ -201,11 +215,6 @@ processResources {
 
 jar {
     archiveClassifier = 'dev'
-    // JLayer (LGPL, unmodified) decodes the TTS MP3 inside the game. Its classes are merged
-    // into the jar so no loader needs to know about them.
-    from({ zipTree(rootProject.file('lib/jlayer-1.0.1.jar')) }) {
-        exclude 'META-INF/**'
-    }
 }
 
 remapJar {

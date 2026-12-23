@@ -13,6 +13,13 @@ neoForge {
         }
     }
     runs {
+        client {
+            client()
+            gameDirectory = file('run-client')
+            if (project.hasProperty('su.joinPort')) {
+                programArguments.addAll('--username', 'TtsPlayer', '--quickPlayMultiplayer', "127.0.0.1:${project.property('su.joinPort')}")
+            }
+        }
         server {
             server()
             gameDirectory = file('run')

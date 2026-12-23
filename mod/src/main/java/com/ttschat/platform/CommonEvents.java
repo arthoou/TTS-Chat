@@ -22,16 +22,26 @@ public final class CommonEvents {
 
     public static void serverStarting(MinecraftServer server) {
         TtsStore.load(server);
-        if (System.getenv("TTSCHAT_SMOKE") != null) {
-            // Boot test (CI and development): checks the command is registered, then stops.
+        String smoke = System.getenv("TTSCHAT_SMOKE");
+        if (smoke != null) {
+            // Boot test (CI and development): checks the command is registered. With
+            // TTSCHAT_SMOKE=client it then waits for a bot (tools/client-smoke) until the file
+            // ttschat-smoke.done appears; otherwise it stops at once.
             new Thread(() -> {
                 try {
                     Thread.sleep(8000L);
+                    boolean ok = server.getCommands().getDispatcher().getRoot().getChild("tts") != null;
+                    System.out.println(ok ? "TTSCHAT SMOKE OK" : "TTSCHAT SMOKE FAILED: /tts is not registered");
+                    if ("client".equals(smoke) && ok) {
+                        System.out.println("TTSCHAT SMOKE READY");
+                        java.nio.file.Path done = java.nio.file.Path.of("ttschat-smoke.done");
+                        for (int i = 0; i < 600 && !java.nio.file.Files.exists(done); i++) {
+                            Thread.sleep(500L);
+                        }
+                    }
                 } catch (InterruptedException ignored) {
                     return;
                 }
-                boolean ok = server.getCommands().getDispatcher().getRoot().getChild("tts") != null;
-                System.out.println(ok ? "TTSCHAT SMOKE OK" : "TTSCHAT SMOKE FAILED: /tts is not registered");
                 server.halt(false);
             }, "ttschat-smoke").start();
         }

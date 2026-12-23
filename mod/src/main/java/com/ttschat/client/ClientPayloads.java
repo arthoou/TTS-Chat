@@ -11,8 +11,10 @@ public final class ClientPayloads {
 
     static void handle(Payloads.Message message) {
         if (message instanceof Payloads.TtsSpeak payload) {
+            ClientSmoke.speakReceived();
             VoiceClient.speak(payload.text(), payload.voice(), payload.pitch());
         } else if (message instanceof Payloads.TtsMenu payload) {
+            ClientSmoke.menuRequested();
             TtsMenuScreen.open(payload.mode(), payload.language());
         }
     }

@@ -1,0 +1,8 @@
+{
+  "name": "ttschat-client-smoke",
+  "private": true,
+  "description": "Bot that joins a dev server as a vanilla client and checks /tts and the chat (see tools/smoke.sh)",
+  "dependencies": {
+    "mineflayer": "4.39.0"
+  }
+}

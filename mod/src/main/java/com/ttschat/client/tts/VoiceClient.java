@@ -1,5 +1,6 @@
 package com.ttschat.client.tts;
 
+import com.ttschat.client.ClientSmoke;
 import com.ttschat.mc.Texts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -43,6 +44,7 @@ public final class VoiceClient {
     private static void synthesizeAndPlay(String text, String voiceName, String pitch) {
         try {
             byte[] pcm = CloudTts.synthesize(text, voiceName, pitch);
+            ClientSmoke.synthesized(pcm.length + " bytes, voice chat ready=" + VoiceChatFeed.isReady());
             if (VoiceChatFeed.isReady()) {
                 VoiceChatFeed.enqueue(pcm);
                 if (VoiceChatFeed.wantsLocalMonitor()) {
@@ -53,6 +55,7 @@ public final class VoiceClient {
             }
             failureShown.set(false);
         } catch (IOException | RuntimeException exception) {
+            ClientSmoke.log("synth/playback problem: " + exception);
             if (failureShown.compareAndSet(false, true)) {
                 showClientMessage(Texts.translatable("tts.failed")
                     .withStyle(ChatFormatting.RED));

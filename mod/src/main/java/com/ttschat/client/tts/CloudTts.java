@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /**
- * Client for the ttstool.com backend, which is what the voice names refer
+ * Client for the ttstool.com backend, which is what the DUSMP voice names refer
  * to ("Amazon US English (Ivy)", "Microsoft Spanish (Pablo)", ...). These are
  * cloud voices, not anything installed locally.
  *
