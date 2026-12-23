@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.ttschat.fabric.FabricMod"],
+    "client": ["com.ttschat.fabric.FabricClientMod"],
+    "voicechat": ["com.ttschat.voice.SvcPlugin"]
+  },
+  "mixins": ["ttschat.mixins.json", "ttschat.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "fabric-api": "*",
+    "minecraft": "${fabric_mc_range}",
+    "java": ">=${java_version}"
+  },
+  "suggests": {
+    "voicechat": "*"
+  }
+}

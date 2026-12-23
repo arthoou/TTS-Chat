@@ -1,0 +1,43 @@
+// Minecraft 26.x targets. They live in their own Gradle build because the Fabric (26.x) loom and
+// the Architectury loom used by the older targets cannot share one build.
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases/'
+        }
+    }
+    plugins {
+        id 'net.fabricmc.fabric-loom' version '1.17.11'
+        id 'net.neoforged.moddev' version '2.0.141'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'TTS-Chat-modern'
+
+// -Psu.targets=26.2-fabric,26.2-neoforge (default: both)
+def available = (file('versions').listFiles() ?: new File[0])
+    .findAll { new File(it, 'gradle.properties').isFile() }
+    .collect { it.name }
+    .sort()
+def requested = providers.gradleProperty('su.targets').getOrElse('')
+def selected = requested.trim().isEmpty() || requested.trim() == 'all' ? available : requested.split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+selected.each { target ->
+    if (!available.contains(target)) {
+        throw new GradleException("Unknown target '${target}'. Available: ${available.join(', ')}")
+    }
+    include ":${target}"
+    def descriptor = project(":${target}")
+    descriptor.projectDir = file("versions/${target}")
+    descriptor.buildFileName = target.endsWith('-fabric') ? '../../target-fabric.gradle' : '../../target-neoforge.gradle'
+}

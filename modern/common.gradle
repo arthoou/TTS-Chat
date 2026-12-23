@@ -1,0 +1,159 @@
+// Shared by the 26.x targets: source preprocessing, resources and the jar. The loader plugin
+// (applied by target-fabric.gradle / target-neoforge.gradle) comes first.
+def mc = project.property('minecraft_version') as String
+def loader = project.property('loom.platform') as String
+def javaVersion = project.property('java_version') as int
+def isFabric = loader == 'fabric'
+def isNeoForge = loader == 'neoforge'
+def modRoot = rootProject.file('../mod')
+
+group = rootProject.mod_group_id
+version = rootProject.mod_version
+base {
+    archivesName = "TTSChat-${mc}-${loader}"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+}
+
+def flags = [loader.toUpperCase(Locale.ROOT)]
+if (isNeoForge) {
+    flags << 'FORGELIKE'
+}
+
+def preprocess = tasks.register('preprocessSources', su.gradle.PreprocessTask) {
+    sourceRoots.from(new File(modRoot, 'src/main/java'), new File(modRoot, "src/${loader}/java"))
+    swapFile = new File(modRoot, 'swaps.txt')
+    minecraftVersion = mc
+    it.flags.set(flags)
+    outputDirectory = layout.buildDirectory.dir('preprocessed/java')
+}
+
+// Mixin configs come from the classes that survive preprocessing (see ../gradle/target.gradle).
+def mixinConfigs = tasks.register('generateMixinConfigs') {
+    def sources = preprocess.flatMap { it.outputDirectory }
+    def output = layout.buildDirectory.dir('generated/mixins')
+    inputs.property('javaVersion', javaVersion)
+    inputs.dir(sources)
+    outputs.dir(output)
+    doLast {
+        def root = sources.get().asFile
+        def out = output.get().asFile
+        out.mkdirs()
+        def write = { String fileName, String packageName ->
+            def dir = new File(root, packageName.replace('.', '/'))
+            def common = []
+            def client = []
+            if (dir.isDirectory()) {
+                dir.eachFileRecurse { file ->
+                    if (file.name.endsWith('.java') && file.text.contains('@Mixin(')) {
+                        def name = dir.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '.' as char) - '.java'
+                        (name.startsWith('client.') ? client : common) << name
+                    }
+                }
+            }
+            def json = [
+                required          : true,
+                minVersion        : '0.8',
+                'package'         : packageName,
+                compatibilityLevel: "JAVA_${javaVersion}",
+                mixins            : common.sort(),
+                client            : client.sort(),
+                injectors         : [defaultRequire: 1],
+            ]
+            new File(out, fileName).text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+        }
+        write('ttschat.mixins.json', 'com.ttschat.mixin')
+        write("ttschat.${loader}.mixins.json", "com.ttschat.${loader}.mixin")
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = []
+            srcDir preprocess.map { it.outputDirectory }
+        }
+        resources {
+            srcDirs = [new File(modRoot, 'src/main/resources'), new File(modRoot, "src/${loader}/resources")]
+            srcDir mixinConfigs
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Henkel (Simple Voice Chat API)'
+        url = 'https://maven.maxhenkel.de/repository/public'
+    }
+    maven {
+        name = 'Plasmoverse'
+        url = 'https://repo.plasmoverse.com/releases'
+    }
+    maven {
+        name = 'Plasmoverse Snapshots'
+        url = 'https://repo.plasmoverse.com/snapshots'
+    }
+}
+
+dependencies {
+    // Optional integrations, loaded only when Simple Voice Chat / Plasmo Voice are installed.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${rootProject.voicechat_api_version}"
+    compileOnly "su.plo.voice.api:client:${rootProject.plasmo_api_version}"
+    compileOnly "com.google.inject:guice:5.1.0"
+    // MP3 decoder for the TTS; merged into the jar (see the jar task).
+    compileOnly files(rootProject.file('../lib/jlayer-1.0.1.jar'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVersion
+    options.compilerArgs += ['-Xmaxerrs', '2000']
+    dependsOn preprocess
+}
+
+def metadata = [
+    mod_id            : rootProject.mod_id,
+    mod_name          : rootProject.mod_name,
+    mod_version       : rootProject.mod_version,
+    mod_license       : rootProject.mod_license,
+    mod_authors       : rootProject.mod_authors,
+    mod_description   : rootProject.mod_description,
+    minecraft_version : mc,
+    minecraft_range   : project.property('minecraft_range'),
+    loader_range      : project.findProperty('loader_range') ?: '[1,)',
+    neoforge_range    : project.findProperty('neoforge_range') ?: '[0,)',
+    fabric_mc_range   : project.findProperty('fabric_minecraft_range') ?: mc,
+    pack_format       : project.property('pack_format'),
+    java_version      : javaVersion,
+]
+
+processResources {
+    inputs.properties metadata
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand metadata
+    }
+    from(rootProject.files('../LICENSE', '../THIRD_PARTY_NOTICES.md').filter { it.exists() }) {
+        rename { it.replaceFirst(/^([A-Z_]+)/, '$1_ttschat') }
+    }
+}
+
+jar {
+    archiveVersion = ''
+    from({ zipTree(rootProject.file('../lib/jlayer-1.0.1.jar')) }) {
+        exclude 'META-INF/**'
+    }
+}
+
+// Copies the finished jar to ../dist like the older targets do.
+tasks.register('dist', Copy) {
+    from jar
+    into rootProject.layout.projectDirectory.dir('../dist')
+}
+tasks.named('build') {
+    finalizedBy 'dist'
+}

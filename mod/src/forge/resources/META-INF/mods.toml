@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+logoFile="logo.png"
+# Players without the mod can join; the speaking player needs it (it plays the voice).
+displayTest="IGNORE_ALL_VERSION"
+description='''Type in chat and be heard in voice chat. Text to speech for Simple Voice Chat and Plasmo Voice.<br>Voices from the TTSTool online service (ttstool.com).<br>Made by arthou.'''
+
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="${loader_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="voicechat"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

@@ -56,8 +56,19 @@ Once a voice is on, just type in chat. Messages can be up to 1000 characters.
 - **Plasmo Voice:** the TTS goes out like your microphone, so use voice activation or hold your push-to-talk key. A copy
   plays on your default output so you hear yourself.
 
+## Supported versions
+One jar per Minecraft version and loader:
+
+| Minecraft | Fabric | Forge | NeoForge |
+| --- | --- | --- | --- |
+| 1.18.2 | yes | yes | (does not exist) |
+| 1.20.1 | | yes | |
+| 1.21.1 | yes | yes | yes |
+| 1.21.11 | yes | yes | |
+| 26.2 | yes | | yes |
+
 ## Requirements
-- Minecraft 1.21.1, NeoForge 21.1.228 or newer.
+- Fabric API on Fabric.
 - Install it on the **server and on every player's client** (the client speaks the message).
 - Simple Voice Chat or Plasmo Voice (optional).
 

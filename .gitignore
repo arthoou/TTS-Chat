@@ -1,6 +1,10 @@
 build/
 .gradle/
-voice-bridge/build/
+dist/
 run/
+run-client/
+versions/*/build/
+modern/versions/*/build/
+modern/versions/*/run/
 *.log
 .idea/

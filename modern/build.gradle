@@ -1,0 +1,7 @@
+subprojects {
+    group = rootProject.mod_group_id
+    version = rootProject.mod_version
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}

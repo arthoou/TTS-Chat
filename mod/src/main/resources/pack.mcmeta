@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "description": "TTS Chat resources",
+    "pack_format": ${pack_format}
+  }
+}
