@@ -4,7 +4,7 @@
 
 ## Summary (max 250 characters)
 
-Text to speech for your chat. Type a message and it is spoken through Simple Voice Chat or Plasmo Voice as your own voice. 8 languages, many voices, simple /tts command. No microphone, cable or extra app needed.
+Text to speech for your chat. Type a message and it is spoken through Simple Voice Chat or Plasmo Voice as your own voice. 8 languages, many voices, simple /tts command. Works with NEXEL on Simple Voice Chat. No cable or extra app needed.
 
 ## Description
 
@@ -21,7 +21,8 @@ Works with **Simple Voice Chat** and **Plasmo Voice** (both optional).
 - **8 languages:** English, Spanish, Portuguese, Polish, French, German, Italian and Dutch.
 - **Several voices per language**, feminine and masculine, picked with a command or an in-game menu.
 - Other players hear it as your own voice, in proximity or in your group, exactly like normal speech.
-- Compatible with mods that listen to your microphone (for example NEXEL's live transcription with Simple Voice Chat).
+- **Compatible with NEXEL** (live transcription and translation), as long as you use **Simple Voice Chat**: NEXEL
+  receives the TTS like your own voice, so it is transcribed and translated for the other players too.
 - No virtual cable, no extra program, nothing to configure: the microphone and speaker are the ones you already use
   in your voice chat.
 - Without a voice chat mod, the voice simply plays on your default sound output.
@@ -48,6 +49,7 @@ Examples:
 Once a voice is on, just type in chat. Messages can be up to 1000 characters.
 
 ## Voice chat notes
+- **NEXEL:** compatible only through Simple Voice Chat. With Plasmo Voice, NEXEL does not receive the TTS audio.
 - **Simple Voice Chat:** the TTS is merged into your microphone, so it goes out even if you are not holding
   push-to-talk. You also hear your own TTS on the speaker you chose in Simple Voice Chat. If you mute the microphone,
   the TTS plays locally instead.
