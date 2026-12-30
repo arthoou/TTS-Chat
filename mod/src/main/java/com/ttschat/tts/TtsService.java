@@ -35,9 +35,7 @@ public final class TtsService {
             return true;
         }
         TtsStore.Entry entry = TtsStore.get(player.getUUID());
-        String voice = TtsPresets.resolveVoiceName(language(entry), entry.mode);
-        String pitch = TtsPresets.resolvePitch(entry.mode);
-        if (!TtsNetwork.speak(player, text, voice, pitch)) {
+        if (!TtsNetwork.speak(player, text, entry.provider, language(entry).ordinal(), entry.mode)) {
             error(player, "tts.client_missing");
         }
         return true;
@@ -51,27 +49,32 @@ public final class TtsService {
         }
     }
 
-    /** From the menu or the command. Mode 0 turns TTS off. */
-    public static void select(ServerPlayer player, int mode, int languageIndex) {
-        if (mode <= 0) {
-            TtsStore.set(player.getUUID(), 0, "ENGLISH");
-            ok(player, Texts.translatable("tts.disabled"));
+    public static void disable(ServerPlayer player) {
+        TtsStore.set(player.getUUID(), VoiceProvider.TTSTOOL, "ENGLISH", 0);
+        ok(player, Texts.translatable("tts.disabled"));
+    }
+
+    /** Both command and menu selections pass through the same validation. */
+    public static void select(ServerPlayer player, VoiceProvider provider, int languageIndex, int mode) {
+        if (provider == null) {
             return;
         }
-        TtsPresets.VoiceLanguage[] languages = TtsPresets.VoiceLanguage.values();
-        // Only the voices the menu offers; the "duck" modes stay out of reach of crafted packets.
-        if (mode > TtsPresets.MODE_MASCULINE_2 || languageIndex < 0 || languageIndex >= languages.length) {
+        if (mode == 0) {
+            disable(player);
             return;
         }
-        TtsPresets.VoiceLanguage language = languages[languageIndex];
-        TtsStore.set(player.getUUID(), mode, language.name());
-        ok(player, Texts.translatable("tts.enabled_selection", TtsPresets.selectionComponent(mode, language)));
+        var language = TtsPresets.VoiceLanguage.fromOrdinal(languageIndex);
+        if (mode < 1 || mode > TtsPresets.MODE_MASCULINE_2 || language == null) {
+            return;
+        }
+        TtsStore.set(player.getUUID(), provider, language.name(), mode);
+        ok(player, Texts.translatable("tts.enabled_selection", TtsPresets.selectionComponent(provider, language, mode)));
     }
 
     public static void openMenu(ServerPlayer player) {
         TtsStore.Entry entry = TtsStore.get(player.getUUID());
         int language = entry.mode > 0 ? language(entry).ordinal() : -1;
-        if (!TtsNetwork.openTtsMenu(player, entry.mode, language)) {
+        if (!TtsNetwork.openTtsMenu(player, entry.provider, language, entry.mode)) {
             error(player, "tts.client_missing");
         }
     }

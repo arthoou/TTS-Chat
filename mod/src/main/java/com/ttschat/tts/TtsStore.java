@@ -30,6 +30,8 @@ public final class TtsStore {
     }
 
     public static final class Entry {
+        // Missing in worlds saved before provider selection.
+        public String provider = VoiceProvider.TTSTOOL.id;
         public int mode;
         public String language = "ENGLISH";
     }
@@ -45,7 +47,11 @@ public final class TtsStore {
             if (raw != null) {
                 raw.forEach((key, value) -> {
                     try {
-                        players.put(UUID.fromString(key), value);
+                        if (value != null && value.mode > 0 && value.mode <= TtsPresets.MAX_MODE
+                            && VoiceProvider.byId(value.provider) != null
+                            && (value.mode <= TtsPresets.MODE_MASCULINE_2 || value.provider.equals(VoiceProvider.TTSTOOL.id))) {
+                            players.put(UUID.fromString(key), value);
+                        }
                     } catch (IllegalArgumentException ignored) {
                         // skip a damaged key
                     }
@@ -69,11 +75,12 @@ public final class TtsStore {
         return entry;
     }
 
-    public static synchronized void set(UUID id, int mode, String language) {
+    public static synchronized void set(UUID id, VoiceProvider provider, String language, int mode) {
         if (mode <= 0) {
             players.remove(id);
         } else {
             Entry entry = new Entry();
+            entry.provider = provider.id;
             entry.mode = mode;
             entry.language = language;
             players.put(id, entry);

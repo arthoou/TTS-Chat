@@ -41,8 +41,8 @@ async function main () {
   })
   await sleep(3000)
 
-  await step('/tts feminine 1 english selects a voice',
-    () => bot.chat('/tts feminine 1 english'), 2500,
+  await step('/tts ttstool english feminine 1 selects a voice',
+    () => bot.chat('/tts ttstool english feminine 1'), 2500,
     () => has('tts.enabled_selection') || has('TTS voice') || has('voice') ? null : 'no confirmation')
 
   await step('chat from a TTS player is taken as speech (not shown in chat)',
@@ -54,7 +54,7 @@ async function main () {
     () => has('tts.client_missing') || has('needs the TTS Chat mod') ? null : 'no client_missing notice')
 
   await step('invalid variant is rejected',
-    () => bot.chat('/tts feminine 9 english'), 2500,
+    () => bot.chat('/tts google english feminine 9'), 2500,
     () => has('enabled') ? 'accepted variant 9' : null)
 
   await step('/tts off',

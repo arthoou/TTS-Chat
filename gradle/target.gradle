@@ -271,3 +271,16 @@ tasks.register('apiProbe') {
         output.get().asFile.text = result.toString()
     }
 }
+
+// Exercise the shared voice path on the default target, without launching Minecraft.
+if (project.name == '1.21.1-neoforge') {
+    sourceSets.test.java.srcDir new File(modRoot, 'src/test/java')
+    dependencies {
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    }
+    test {
+        useJUnitPlatform()
+        inputs.property('espeak', System.getenv('TTSCHAT_TEST_ESPEAK') ?: '')
+    }
+}

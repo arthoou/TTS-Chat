@@ -10,3 +10,6 @@ modern/versions/*/run/
 .idea/
 node_modules/
 run-client/
+
+# Minecraft logging during the shared voice tests
+versions/*/logs/

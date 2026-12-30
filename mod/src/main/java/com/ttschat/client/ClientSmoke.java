@@ -120,9 +120,9 @@ public final class ClientSmoke {
             }
             Thread.sleep(8000L);
             log("joined");
-            minecraft.execute(() -> ClientCompat.sendCommand("tts feminine 1 english"));
+            minecraft.execute(() -> ClientCompat.sendCommand("tts espeak portuguese feminine 1"));
             Thread.sleep(3000L);
-            minecraft.execute(() -> ClientCompat.sendChat("hello from the smoke test"));
+            minecraft.execute(() -> ClientCompat.sendChat("vc nao ta aqui?"));
             for (int i = 0; i < 60 && "none".equals(synth); i++) {
                 Thread.sleep(500L);
             }

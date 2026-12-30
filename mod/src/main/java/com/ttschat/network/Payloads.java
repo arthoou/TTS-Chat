@@ -1,5 +1,6 @@
 package com.ttschat.network;
 
+import com.ttschat.tts.TtsService;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
@@ -19,9 +20,9 @@ public final class Payloads {
     }
 
     // Ids. Never reuse a number: old clients would misread it.
-    public static final int TTS_SPEAK = 1;
-    public static final int TTS_MENU = 2;
-    public static final int TTS_SELECT = 3;
+    public static final int TTS_SPEAK = 4;
+    public static final int TTS_MENU = 5;
+    public static final int TTS_SELECT = 6;
 
     /** Reads a message the server may receive; null for anything else. */
     public static Message readServerbound(int id, FriendlyByteBuf buf) {
@@ -39,16 +40,17 @@ public final class Payloads {
 
     // =========================================================== to client
 
-    public record TtsSpeak(String text, String voice, String pitch) implements Message {
+    public record TtsSpeak(String text, String provider, int language, int mode) implements Message {
         @Override
         public void write(FriendlyByteBuf buf) {
-            buf.writeUtf(text);
-            buf.writeUtf(voice);
-            buf.writeUtf(pitch);
+            buf.writeUtf(text, TtsService.MAX_LENGTH);
+            buf.writeUtf(provider, 16);
+            buf.writeVarInt(language);
+            buf.writeVarInt(mode);
         }
 
         public static TtsSpeak read(FriendlyByteBuf buf) {
-            return new TtsSpeak(buf.readUtf(), buf.readUtf(), buf.readUtf());
+            return new TtsSpeak(buf.readUtf(TtsService.MAX_LENGTH), buf.readUtf(16), buf.readVarInt(), buf.readVarInt());
         }
 
         @Override
@@ -57,15 +59,16 @@ public final class Payloads {
         }
     }
 
-    public record TtsMenu(int mode, int language) implements Message {
+    public record TtsMenu(String provider, int language, int mode) implements Message {
         @Override
         public void write(FriendlyByteBuf buf) {
-            buf.writeVarInt(mode);
+            buf.writeUtf(provider, 16);
             buf.writeVarInt(language);
+            buf.writeVarInt(mode);
         }
 
         public static TtsMenu read(FriendlyByteBuf buf) {
-            return new TtsMenu(buf.readVarInt(), buf.readVarInt());
+            return new TtsMenu(buf.readUtf(16), buf.readVarInt(), buf.readVarInt());
         }
 
         @Override
@@ -76,15 +79,16 @@ public final class Payloads {
 
     // =========================================================== to server
 
-    public record TtsSelect(int mode, int language) implements Message {
+    public record TtsSelect(String provider, int language, int mode) implements Message {
         @Override
         public void write(FriendlyByteBuf buf) {
-            buf.writeVarInt(mode);
+            buf.writeUtf(provider, 16);
             buf.writeVarInt(language);
+            buf.writeVarInt(mode);
         }
 
         public static TtsSelect read(FriendlyByteBuf buf) {
-            return new TtsSelect(buf.readVarInt(), buf.readVarInt());
+            return new TtsSelect(buf.readUtf(16), buf.readVarInt(), buf.readVarInt());
         }
 
         @Override

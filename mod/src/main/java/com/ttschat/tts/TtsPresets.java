@@ -122,36 +122,13 @@ public final class TtsPresets {
         };
     }
 
-    public static String selectionName(int mode, VoiceLanguage language) {
-        int normalizedMode = normalizeMode(mode);
-        if (normalizedMode == MODE_DUCK_FEMININE || normalizedMode == MODE_DUCK_MASCULINE) {
-            String gender = normalizedMode == MODE_DUCK_MASCULINE ? "masculine" : "feminine";
-            String languageName = (language == null ? VoiceLanguage.ENGLISH : language).name().toLowerCase(Locale.ROOT);
-            return "duck " + gender + " " + languageName;
-        }
-
-        String gender = switch (normalizedMode) {
-            case MODE_MASCULINE_1, MODE_MASCULINE_2 -> "masculine";
-            default -> "feminine";
-        };
-        int variant = switch (normalizedMode) {
-            case MODE_FEMININE_1, MODE_MASCULINE_1 -> 1;
-            case MODE_FEMININE_2, MODE_MASCULINE_2 -> 2;
-            case MODE_FEMININE_3 -> 3;
-            default -> 1;
-        };
-        String languageName = (language == null ? VoiceLanguage.ENGLISH : language).name().toLowerCase(Locale.ROOT);
-        return gender + " " + variant + " " + languageName;
-    }
-
     /** Translatable language name, resolved in each player's own game language. */
     public static MutableComponent languageComponent(VoiceLanguage language) {
         VoiceLanguage safe = language == null ? VoiceLanguage.ENGLISH : language;
         return Texts.translatable("tts.language." + safe.name().toLowerCase(Locale.ROOT));
     }
 
-    /** Like {@link #selectionName} but translated on the client: "Feminina 1 · Português". */
-    public static MutableComponent selectionComponent(int mode, VoiceLanguage language) {
+    public static MutableComponent selectionComponent(VoiceProvider provider, VoiceLanguage language, int mode) {
         int normalizedMode = normalizeMode(mode);
         boolean duck = normalizedMode == MODE_DUCK_FEMININE || normalizedMode == MODE_DUCK_MASCULINE;
         boolean masculine = switch (normalizedMode) {
@@ -169,7 +146,7 @@ public final class TtsPresets {
             };
             text.append(" " + variant);
         }
-        return text.append(" · ").append(languageComponent(language));
+        return Texts.literal(provider.label + " · ").append(languageComponent(language)).append(" · ").append(text);
     }
 
     private static int normalizeMode(int mode) {
@@ -293,13 +270,25 @@ public final class TtsPresets {
     }
 
     public enum VoiceLanguage {
-        ENGLISH,
-        SPANISH,
-        PORTUGUESE,
-        POLISH,
-        FRENCH,
-        GERMAN,
-        ITALIAN,
-        DUTCH
+        ENGLISH("en-US", "en-us"),
+        SPANISH("es-ES", "es"),
+        PORTUGUESE("pt-BR", "pt-br"),
+        POLISH("pl-PL", "pl"),
+        FRENCH("fr-FR", "fr-fr"),
+        GERMAN("de-DE", "de"),
+        ITALIAN("it-IT", "it"),
+        DUTCH("nl-NL", "nl");
+
+        public final String locale;
+        public final String espeakVoice;
+
+        VoiceLanguage(String locale, String espeakVoice) {
+            this.locale = locale;
+            this.espeakVoice = espeakVoice;
+        }
+
+        public static VoiceLanguage fromOrdinal(int index) {
+            return index >= 0 && index < values().length ? values()[index] : null;
+        }
     }
 }

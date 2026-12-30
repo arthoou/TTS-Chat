@@ -64,7 +64,7 @@ final class Pcm {
     }
 
     /** Linear interpolation; plenty for speech. */
-    private static byte[] resample(byte[] pcm, int sourceRate) {
+    static byte[] resample(byte[] pcm, int sourceRate) {
         if (sourceRate == SAMPLE_RATE) {
             return pcm;
         }

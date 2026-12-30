@@ -4,7 +4,7 @@
 
 ## Summary (max 250 characters)
 
-Text to speech for your chat. Type a message and it is spoken through Simple Voice Chat or Plasmo Voice as your own voice. 8 languages, many voices, simple /tts command. Works with NEXEL on Simple Voice Chat. No cable or extra app needed.
+Text to speech for your chat. Type a message and it is spoken through Simple Voice Chat or Plasmo Voice as your own voice. 8 languages, many voices, simple /tts command. Works with NEXEL on Simple Voice Chat. Offline option available.
 
 ## Description
 
@@ -23,8 +23,7 @@ Works with **Simple Voice Chat** and **Plasmo Voice** (both optional).
 - Other players hear it as your own voice, in proximity or in your group, exactly like normal speech.
 - **Compatible with NEXEL** (live transcription and translation), as long as you use **Simple Voice Chat**: NEXEL
   receives the TTS like your own voice, so it is transcribed and translated for the other players too.
-- No virtual cable, no extra program, nothing to configure: the microphone and speaker are the ones you already use
-  in your voice chat.
+- The default voice works without a virtual cable or extra software.
 - Without a voice chat mod, the voice simply plays on your default sound output.
 
 ## How to use
@@ -33,17 +32,19 @@ Pick a voice with a command, or just type `/tts` to open the menu:
 | Command | What it does |
 | --- | --- |
 | `/tts` | Opens the voice menu |
-| `/tts feminine <1-3> <language>` | Feminine voice, variant 1 to 3 |
-| `/tts masculine <1-2> <language>` | Masculine voice, variant 1 or 2 |
+| `/tts <provider> <language> feminine <1-3>` | Feminine voice, variant 1 to 3 |
+| `/tts <provider> <language> masculine <1-2>` | Masculine voice, variant 1 or 2 |
 | `/tts off` | Back to normal chat |
 
-Languages: `english`, `spanish`, `portuguese`, `polish`, `french`, `german`, `italian`, `dutch`.
+Providers are `ttstool`, `espeak` and `google`. Choose the provider, language, gender and variant in that order.
 
-Examples:
+Supported voice languages are `english`, `spanish`, `portuguese`, `polish`, `french`, `german`, `italian`, `dutch`.
+
+For example
 ```
-/tts feminine 1 english
-/tts masculine 2 portuguese
-/tts feminine 3 spanish
+/tts ttstool english feminine 1
+/tts espeak portuguese masculine 2
+/tts google spanish feminine 3
 /tts off
 ```
 Once a voice is on, just type in chat. Messages can be up to 1000 characters.
@@ -73,10 +74,17 @@ One jar per Minecraft version and loader:
 - Simple Voice Chat or Plasmo Voice (optional).
 
 ## Internet and privacy
-The voices come from the **TTSTool online service (ttstool.com)**. The text of the messages you type while TTS is on is
-sent to that service to generate the audio, so an internet connection is needed. Do not use TTS for anything you would
-not want sent to a third party. This mod is not affiliated with TTSTool, Simple Voice Chat or Plasmo Voice. If the
-service is unavailable the TTS cannot play.
+- **TTSTool** sends the prepared text to the online TTSTool service. No API key is needed.
+- **eSpeak NG** synthesizes speech locally. Install [eSpeak NG](https://github.com/espeak-ng/espeak-ng) on the client and make sure the launcher can run `espeak-ng` from its PATH. No voice service receives your text.
+- **Google Cloud** sends the prepared text to [Cloud Text-to-Speech](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd) using Chirp 3 HD voices. Enable the API and billing, restrict an API key to that API, and set `TTSCHAT_GOOGLE_API_KEY` in the launcher's environment before starting Minecraft. The client asks for permission on the first request per connection. Only approve trusted servers, since requests can incur charges. Never put the key in chat or the world settings.
+
+Speech stays with the selected provider. If it fails, use `/tts` to pick another one. Update both sides to 1.1.0 for the new protocol.
+
+## Text corrections
+
+The client expands chat abbreviations and fixes common spelling, accent and grammar mistakes in the selected voice language. For example, `vcs ta no bau?` becomes `vocês estão no baú?`. This runs locally before synthesis. It skips links, handles, online player names and numeric identifiers. The built-in rules cover common cases and can miss context.
+
+For broader checking, run a [local LanguageTool server](https://dev.languagetool.org/http-server) on the client and set `TTSCHAT_LANGUAGETOOL=1` before launching Minecraft. Only the loopback endpoint `http://127.0.0.1:8081/v2/check` is used. The mod accepts unambiguous grammar, spelling and typography suggestions. If the server times out or is unavailable, the built-in corrections still work.
 
 ## Credits
 Made by arthou. Uses JLayer (LGPL 2.1) to decode MP3 audio, bundled unmodified.

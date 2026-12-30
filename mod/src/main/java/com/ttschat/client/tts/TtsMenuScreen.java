@@ -8,6 +8,7 @@ import com.ttschat.client.gui.TtsScreen;
 import com.ttschat.client.gui.Theme;
 import com.ttschat.network.Payloads;
 import com.ttschat.tts.TtsPresets;
+import com.ttschat.tts.VoiceProvider;
 import com.ttschat.tts.TtsPresets.VoiceLanguage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -18,32 +19,30 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.function.Consumer;
 
-/**
- * /su tts menu: a small setup with the steps in a side bar (gender, then
- * variation, then language). Confirm sends the choice; the button at the
- * bottom of the side bar turns the voice off.
- */
+/** Choose provider, language, gender and variant in the same order as the command. */
 public final class TtsMenuScreen extends TtsScreen {
     private static final int GENDER_FEMININE = 0;
     private static final int GENDER_MASCULINE = 1;
     private static final int[] VARIANTS = {3, 2};
 
-    private static final int STEP_GENDER = 0;
-    private static final int STEP_VARIANT = 1;
-    private static final int STEP_LANGUAGE = 2;
-    private static final int STEP_COUNT = 3;
-    private static final int STEP_SPACING = 38;
+    private static final int STEP_PROVIDER = 0;
+    private static final int STEP_LANGUAGE = 1;
+    private static final int STEP_GENDER = 2;
+    private static final int STEP_VARIANT = 3;
+    private static final int STEP_COUNT = 4;
 
     private static final int FEMININE = 0xFFFF8FC8;
     private static final int MASCULINE = 0xFF7FB6FF;
 
+    private final VoiceProvider currentProvider;
     private final int currentMode;
     private final int currentLanguage;
 
+    private VoiceProvider provider;
     private int gender = -1;
     private int variant = -1;
     private int language = -1;
-    private int step = STEP_GENDER;
+    private int step = STEP_PROVIDER;
 
     private int panelLeft;
     private int panelTop;
@@ -51,8 +50,10 @@ public final class TtsMenuScreen extends TtsScreen {
     private int panelHeight;
     private int sideWidth;
 
-    private TtsMenuScreen(int currentMode, int currentLanguage) {
+    private TtsMenuScreen(VoiceProvider currentProvider, int currentLanguage, int currentMode) {
         super(Texts.translatable("tts.title"));
+        this.currentProvider = currentProvider;
+        this.provider = currentMode > 0 ? currentProvider : null;
         this.currentMode = currentMode;
         this.currentLanguage = currentLanguage;
 
@@ -68,11 +69,11 @@ public final class TtsMenuScreen extends TtsScreen {
         }
     }
 
-    public static void open(int mode, int language) {
+    public static void open(VoiceProvider provider, int language, int mode) {
         //#if MC>=26.1
-        Minecraft.getInstance().setScreenAndShow(new TtsMenuScreen(mode, language));
+        Minecraft.getInstance().setScreenAndShow(new TtsMenuScreen(provider, language, mode));
         //#else
-        //$$ Minecraft.getInstance().setScreen(new TtsMenuScreen(mode, language));
+        //$$ Minecraft.getInstance().setScreen(new TtsMenuScreen(provider, language, mode));
         //#endif
     }
 
@@ -84,8 +85,8 @@ public final class TtsMenuScreen extends TtsScreen {
         panelTop = (height - panelHeight) / 2;
         sideWidth = Math.max(104, Math.min(132, panelWidth / 3));
 
-        // --- side bar: the three steps, then "turn off" at the bottom ---
-        boolean[] reachable = {true, gender >= 0, gender >= 0 && variant > 0};
+        // --- side bar: the four steps, then "turn off" at the bottom ---
+        boolean[] reachable = {true, provider != null, language >= 0, language >= 0 && gender >= 0};
         for (int i = 0; i < STEP_COUNT; i++) {
             int index = i;
             StepButton item = new StepButton(panelLeft + 6, stepY(i), sideWidth - 12, 32, index, button -> {
@@ -108,6 +109,17 @@ public final class TtsMenuScreen extends TtsScreen {
         int optionsTop = panelTop + 56;
 
         switch (step) {
+            case STEP_PROVIDER -> {
+                for (VoiceProvider option : VoiceProvider.values()) {
+                    int y = optionsTop + option.ordinal() * 35;
+                    FlatButton row = new FlatButton(contentLeft, y, contentWidth, 20,
+                        Texts.literal(option.label), button -> pickProvider(option));
+                    if (option == provider) {
+                        row.kind = Kind.PRIMARY;
+                    }
+                    addWidget(row);
+                }
+            }
             case STEP_GENDER -> {
                 int cardWidth = (contentWidth - 8) / 2;
                 for (int g = 0; g < 2; g++) {
@@ -135,7 +147,7 @@ public final class TtsMenuScreen extends TtsScreen {
                     addWidget(card);
                 }
             }
-            default -> {
+            case STEP_LANGUAGE -> {
                 VoiceLanguage[] languages = VoiceLanguage.values();
                 int columnWidth = (contentWidth - 8) / 2;
                 for (int i = 0; i < languages.length; i++) {
@@ -162,7 +174,7 @@ public final class TtsMenuScreen extends TtsScreen {
     }
 
     private int stepY(int index) {
-        return panelTop + 50 + index * STEP_SPACING;
+        return panelTop + 42 + index * Math.min(38, (panelHeight - 108) / 3);
     }
 
     private int contentLeft() {
@@ -174,6 +186,12 @@ public final class TtsMenuScreen extends TtsScreen {
     }
 
     // ------------------------------------------------------------- actions
+
+    private void pickProvider(VoiceProvider value) {
+        provider = value;
+        step = STEP_LANGUAGE;
+        rebuild();
+    }
 
     private void pickGender(int value) {
         if (gender != value) {
@@ -188,21 +206,22 @@ public final class TtsMenuScreen extends TtsScreen {
 
     private void pickVariant(int value) {
         variant = value;
-        step = STEP_LANGUAGE;
         rebuild();
     }
 
     private void pickLanguage(int value) {
         language = value;
+        step = STEP_GENDER;
         rebuild();
     }
 
     private boolean isComplete() {
-        return gender >= 0 && variant > 0 && language >= 0;
+        return provider != null && language >= 0 && gender >= 0 && variant > 0;
     }
 
     private boolean isDone(int index) {
         return switch (index) {
+            case STEP_PROVIDER -> provider != null;
             case STEP_GENDER -> gender >= 0;
             case STEP_VARIANT -> variant > 0;
             default -> language >= 0;
@@ -213,12 +232,12 @@ public final class TtsMenuScreen extends TtsScreen {
         if (!isComplete()) {
             return;
         }
-        ClientNetwork.send(new Payloads.TtsSelect(modeFor(gender, variant), language));
+        ClientNetwork.send(new Payloads.TtsSelect(provider.id, language, modeFor(gender, variant)));
         onClose();
     }
 
     private void turnOff() {
-        ClientNetwork.send(new Payloads.TtsSelect(0, -1));
+        ClientNetwork.send(new Payloads.TtsSelect(currentProvider.id, -1, 0));
         onClose();
     }
 
@@ -228,15 +247,9 @@ public final class TtsMenuScreen extends TtsScreen {
         return gender == GENDER_MASCULINE ? TtsPresets.MODE_FEMININE_3 + variant : variant;
     }
 
-    /** "Amazon US English (Ivy)" -> "Ivy", "RHVoice ... (Letícia-F123)" -> "Letícia". */
     private String speakerName(int mode) {
-        VoiceLanguage voiceLanguage = language >= 0 ? VoiceLanguage.values()[language] : VoiceLanguage.ENGLISH;
-        String voice = TtsPresets.resolveVoiceName(voiceLanguage, mode);
-        int open = voice.lastIndexOf('(');
-        int close = voice.lastIndexOf(')');
-        String name = open >= 0 && close > open ? voice.substring(open + 1, close) : voice;
-        int dash = name.indexOf('-');
-        return dash > 0 ? name.substring(0, dash) : name;
+        VoiceLanguage selected = VoiceLanguage.fromOrdinal(language);
+        return provider.speaker(selected == null ? VoiceLanguage.ENGLISH : selected, mode);
     }
 
     private static Component genderName(int gender) {
@@ -245,6 +258,7 @@ public final class TtsMenuScreen extends TtsScreen {
 
     private Component stepName(int index) {
         return Texts.translatable(switch (index) {
+            case STEP_PROVIDER -> "tts.step.provider";
             case STEP_GENDER -> "tts.step.gender";
             case STEP_VARIANT -> "tts.step.variant";
             default -> "tts.step.language";
@@ -253,6 +267,7 @@ public final class TtsMenuScreen extends TtsScreen {
 
     private Component stepValue(int index) {
         return switch (index) {
+            case STEP_PROVIDER -> provider == null ? null : Texts.literal(provider.label);
             case STEP_GENDER -> gender >= 0 ? genderName(gender) : null;
             case STEP_VARIANT -> variant > 0
                 ? Texts.translatable("tts.variant", variant).append(" · " + speakerName(modeFor(gender, variant)))
@@ -263,6 +278,7 @@ public final class TtsMenuScreen extends TtsScreen {
 
     private Component stepTitle() {
         return Texts.translatable(switch (step) {
+            case STEP_PROVIDER -> "tts.pick.provider";
             case STEP_GENDER -> "tts.pick.gender";
             case STEP_VARIANT -> "tts.pick.variant";
             default -> "tts.pick.language";
@@ -275,7 +291,7 @@ public final class TtsMenuScreen extends TtsScreen {
         }
         VoiceLanguage[] languages = VoiceLanguage.values();
         VoiceLanguage active = currentLanguage >= 0 && currentLanguage < languages.length ? languages[currentLanguage] : VoiceLanguage.ENGLISH;
-        return Texts.translatable("tts.status.on", TtsPresets.selectionComponent(currentMode, active));
+        return Texts.translatable("tts.status.on", TtsPresets.selectionComponent(currentProvider, active, currentMode));
     }
 
     // ------------------------------------------------------------ painting
@@ -321,6 +337,14 @@ public final class TtsMenuScreen extends TtsScreen {
         Component progress = Texts.translatable("tts.step_of", step + 1, STEP_COUNT);
         graphics.drawString(font, progress.copy().withStyle(ChatFormatting.BOLD), contentLeft, panelTop + 12, Theme.ACCENT, false);
         graphics.drawString(font, Theme.clip(font, stepTitle().copy().withStyle(ChatFormatting.BOLD), contentRight - contentLeft), contentLeft, panelTop + 26, Theme.TEXT, false);
+
+        if (step == STEP_PROVIDER) {
+            for (VoiceProvider option : VoiceProvider.values()) {
+                Component hint = Texts.translatable("tts.provider." + option.id);
+                int y = panelTop + 78 + option.ordinal() * 35;
+                graphics.drawString(font, Theme.clip(font, hint, contentRight - contentLeft), contentLeft, y, Theme.TEXT_DIM, false);
+            }
+        }
 
         // status pill, top right
         boolean on = currentMode > 0;
