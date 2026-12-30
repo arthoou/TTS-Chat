@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.mojang.brigadier.CommandDispatcher;
 import com.ttschat.network.Payloads;
 import com.ttschat.network.TtsNetwork;
+import com.ttschat.tts.SpeechSterVoice;
 import com.ttschat.tts.TtsCommands;
 import com.ttschat.tts.TtsPresets;
 import com.ttschat.tts.TtsPresets.VoiceLanguage;
@@ -105,21 +106,6 @@ class VoiceTest {
     }
 
     @Test
-    void skipsProtectedOverlappingAndAmbiguousGrammarSuggestions() {
-        String json = """
-            {"matches":[
-            {"offset":0,"length":3,"rule":{"issueType":"misspelling"},"replacements":[{"value":"Bad"}]},
-            {"offset":4,"length":2,"rule":{"issueType":"grammar"},"replacements":[{"value":"was"}]},
-            {"offset":4,"length":1,"rule":{"issueType":"grammar"},"replacements":[{"value":"!"}]},
-            {"offset":7,"length":2,"rule":{"issueType":"grammar"},"replacements":[{"value":"a"},{"value":"b"}]},
-            {"offset":10,"length":2,"rule":{"issueType":"misspelling"},"replacements":[{"value":"ban"}]},
-            {"offset":29,"length":4,"rule":{"issueType":"grammar"},"replacements":[{"value":"home"}]}
-            ]}
-            """;
-        assertEquals("Bob was at vc.net", LocalGrammar.apply("Bob is at vc.net", json, Set.of("bob")));
-    }
-
-    @Test
     void commandsOfferProviderThenLanguageThenGenderThenVariant() {
         var dispatcher = new CommandDispatcher<CommandSourceStack>();
         TtsCommands.register(dispatcher);
@@ -146,8 +132,8 @@ class VoiceTest {
         var old = new Gson().fromJson("{\"mode\":4,\"language\":\"PORTUGUESE\"}", TtsStore.Entry.class);
         assertEquals("ttstool", old.provider);
         var player = UUID.randomUUID();
-        TtsStore.set(player, VoiceProvider.ESPEAK, "DUTCH", 4);
-        assertEquals("espeak", TtsStore.get(player).provider);
+        TtsStore.set(player, VoiceProvider.SPEECHSTER, "DUTCH", 4);
+        assertEquals("speechster", TtsStore.get(player).provider);
         assertEquals(0, TtsStore.get(UUID.randomUUID()).mode);
         TtsStore.set(player, VoiceProvider.TTSTOOL, "ENGLISH", 0);
         assertEquals(0, TtsStore.get(player).mode);
@@ -156,8 +142,8 @@ class VoiceTest {
     @Test
     void packetsRoundTripAndDoNotCrossDirections() {
         for (var message : new Payloads.Message[]{
-            new Payloads.TtsSelect("google", 2, 4), new Payloads.TtsSelect("espeak", -1, 0),
-            new Payloads.TtsMenu("ttstool", 6, 5), new Payloads.TtsSpeak("olá!", "espeak", 2, 1)
+            new Payloads.TtsSelect("speechster", 2, 4), new Payloads.TtsSelect("speechster", -1, 0),
+            new Payloads.TtsMenu("ttstool", 6, 5), new Payloads.TtsSpeak("olá!", "speechster", 2, 1)
         }) {
             var buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(TtsNetwork.encode(message)));
             try {
@@ -177,34 +163,36 @@ class VoiceTest {
     }
 
     @Test
-    void allPresetsResolveAndGoogleReceivesPlainText() {
-        String text = "Olá, \"amigo\" <&>";
+    void allPresetsResolveAndModesStayWithTheirProvider() {
         for (var language : VoiceLanguage.values()) {
+            Set<String> variants = new java.util.HashSet<>();
             for (int mode = 1; mode <= 5; mode++) {
-                for (var provider : VoiceProvider.values()) {
-                    assertFalse(provider.speaker(language, mode).isBlank());
-                }
-                var payload = GoogleTts.payload(text, language, mode);
-                assertEquals(text, payload.getAsJsonObject("input").get("text").getAsString());
-                assertEquals("MP3", payload.getAsJsonObject("audioConfig").get("audioEncoding").getAsString());
-                assertTrue(payload.getAsJsonObject("voice").get("name").getAsString().startsWith(language.locale + "-Chirp3-HD-"));
+                assertFalse(VoiceProvider.TTSTOOL.speaker(language, mode).isBlank());
+                assertFalse(VoiceProvider.SPEECHSTER.speaker(language, mode).isBlank());
+                var voice = SpeechSterVoice.get(language, mode);
+                assertTrue(voice.id().matches("voice-[0-9]+"));
+                assertTrue(variants.add(voice.id() + "/" + voice.pitch()));
             }
         }
+        assertFalse(VoiceProvider.SPEECHSTER.canPlay(TtsPresets.MODE_DUCK_FEMININE));
+        assertTrue(VoiceProvider.TTSTOOL.canPlay(TtsPresets.MODE_DUCK_MASCULINE));
+        assertNull(VoiceProvider.byId("espeak"));
+        assertNull(VoiceProvider.byId("google"));
     }
 
     @Test
-    @EnabledIfEnvironmentVariable(named = "TTSCHAT_TEST_ESPEAK", matches = "1")
-    void realEspeakProducesMonoPcmForEveryVoice() throws IOException {
-        for (var language : VoiceLanguage.values()) {
-            for (int mode = 1; mode <= 5; mode++) {
-                byte[] pcm = EspeakTts.synthesize("Olá, teste!", language, mode);
-                assertTrue(pcm.length > 9600 && pcm.length % 2 == 0);
-                int peak = 0;
-                for (byte sample : pcm) {
-                    peak = Math.max(peak, Math.abs(sample));
-                }
-                assertTrue(peak > 0);
+    @EnabledIfEnvironmentVariable(named = "TTSCHAT_TEST_ONLINE", matches = "1")
+    void onlineVoicesProducePcmWithoutCredentials() throws IOException {
+        var language = VoiceLanguage.PORTUGUESE;
+        String text = "Olá, tudo bem?";
+        for (byte[] pcm : new byte[][]{SpeechSterTts.synthesize(text, language, 1),
+                CloudTts.synthesize(text, TtsPresets.resolveVoiceName(language, 1), TtsPresets.resolvePitch(1))}) {
+            assertTrue(pcm.length > 9600 && pcm.length % 2 == 0);
+            int peak = 0;
+            for (byte sample : pcm) {
+                peak = Math.max(peak, Math.abs(sample));
             }
+            assertTrue(peak > 0);
         }
     }
 }

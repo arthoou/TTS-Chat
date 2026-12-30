@@ -281,6 +281,6 @@ if (project.name == '1.21.1-neoforge') {
     }
     test {
         useJUnitPlatform()
-        inputs.property('espeak', System.getenv('TTSCHAT_TEST_ESPEAK') ?: '')
+        inputs.property('online', System.getenv('TTSCHAT_TEST_ONLINE') ?: '')
     }
 }

@@ -15,8 +15,7 @@ public final class ClientPayloads {
         if (message instanceof Payloads.TtsSpeak payload) {
             VoiceProvider provider = VoiceProvider.byId(payload.provider());
             var language = TtsPresets.VoiceLanguage.fromOrdinal(payload.language());
-            int maxMode = provider == VoiceProvider.TTSTOOL ? TtsPresets.MAX_MODE : TtsPresets.MODE_MASCULINE_2;
-            if (provider != null && language != null && payload.mode() >= 1 && payload.mode() <= maxMode) {
+            if (provider != null && language != null && provider.canPlay(payload.mode())) {
                 ClientSmoke.speakReceived();
                 VoiceClient.speak(payload.text(), provider, language, payload.mode());
             }

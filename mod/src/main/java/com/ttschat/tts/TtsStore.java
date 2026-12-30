@@ -47,9 +47,8 @@ public final class TtsStore {
             if (raw != null) {
                 raw.forEach((key, value) -> {
                     try {
-                        if (value != null && value.mode > 0 && value.mode <= TtsPresets.MAX_MODE
-                            && VoiceProvider.byId(value.provider) != null
-                            && (value.mode <= TtsPresets.MODE_MASCULINE_2 || value.provider.equals(VoiceProvider.TTSTOOL.id))) {
+                        VoiceProvider provider = value == null ? null : VoiceProvider.byId(value.provider);
+                        if (provider != null && provider.canPlay(value.mode)) {
                             players.put(UUID.fromString(key), value);
                         }
                     } catch (IllegalArgumentException ignored) {

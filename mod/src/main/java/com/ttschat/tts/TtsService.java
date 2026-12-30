@@ -64,7 +64,7 @@ public final class TtsService {
             return;
         }
         var language = TtsPresets.VoiceLanguage.fromOrdinal(languageIndex);
-        if (mode < 1 || mode > TtsPresets.MODE_MASCULINE_2 || language == null) {
+        if (!provider.accepts(mode) || language == null) {
             return;
         }
         TtsStore.set(player.getUUID(), provider, language.name(), mode);

@@ -16,10 +16,10 @@ import net.minecraft.server.level.ServerPlayer;
  * normally. Each loader moves the bytes; framing and dispatch are shared.
  */
 public final class TtsNetwork {
-    /** The channel id, "ttschat:main_v2". */
-    public static final String CHANNEL_PATH = "main_v2";
+    /** The channel id, "ttschat:main_v3". */
+    public static final String CHANNEL_PATH = "main_v3";
     /** Clients reject messages from a server speaking another protocol version. */
-    public static final String PROTOCOL = "2";
+    public static final String PROTOCOL = "3";
     /** Serverbound messages larger than this are dropped (vanilla allows 32 KiB). */
     private static final int MAX_SERVERBOUND = 32 * 1024;
 

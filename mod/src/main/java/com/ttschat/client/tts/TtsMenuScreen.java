@@ -188,6 +188,9 @@ public final class TtsMenuScreen extends TtsScreen {
     // ------------------------------------------------------------- actions
 
     private void pickProvider(VoiceProvider value) {
+        if (provider != value) {
+            gender = variant = -1;
+        }
         provider = value;
         step = STEP_LANGUAGE;
         rebuild();

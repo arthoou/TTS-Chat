@@ -5,8 +5,7 @@ import com.ttschat.tts.TtsPresets.VoiceLanguage;
 /** Shared by command registration, saved settings, menu previews and client synthesis. */
 public enum VoiceProvider {
     TTSTOOL("ttstool", "TTSTool"),
-    ESPEAK("espeak", "eSpeak NG"),
-    GOOGLE("google", "Google Cloud");
+    SPEECHSTER("speechster", "SpeechSter");
 
     public final String id;
     public final String label;
@@ -25,28 +24,21 @@ public enum VoiceProvider {
         return null;
     }
 
+    public boolean accepts(int mode) {
+        return mode >= 1 && mode <= TtsPresets.MODE_MASCULINE_2;
+    }
+
+    public boolean canPlay(int mode) {
+        return accepts(mode) || (this == TTSTOOL && (mode == TtsPresets.MODE_DUCK_FEMININE || mode == TtsPresets.MODE_DUCK_MASCULINE));
+    }
+
     public String speaker(VoiceLanguage language, int mode) {
         return switch (this) {
             case TTSTOOL -> {
                 String voice = TtsPresets.resolveVoiceName(language, mode);
                 yield voice.substring(voice.lastIndexOf('(') + 1, voice.lastIndexOf(')')).split("-")[0];
             }
-            case ESPEAK -> switch (mode) {
-                case 1 -> "f1";
-                case 2 -> "f2";
-                case 3 -> "f3";
-                case 4 -> "m1";
-                case 5 -> "m2";
-                default -> throw new IllegalArgumentException("Invalid eSpeak voice");
-            };
-            case GOOGLE -> switch (mode) {
-                case 1 -> "Kore";
-                case 2 -> "Aoede";
-                case 3 -> "Zephyr";
-                case 4 -> "Charon";
-                case 5 -> "Puck";
-                default -> throw new IllegalArgumentException("Invalid Google voice");
-            };
+            case SPEECHSTER -> SpeechSterVoice.get(language, mode).name();
         };
     }
 }

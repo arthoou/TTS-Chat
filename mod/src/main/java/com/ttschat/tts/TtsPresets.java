@@ -16,8 +16,6 @@ public final class TtsPresets {
     public static final int MODE_MASCULINE_2 = 5;
     public static final int MODE_DUCK_FEMININE = 6;
     public static final int MODE_DUCK_MASCULINE = 7;
-    public static final int MAX_MODE = MODE_DUCK_MASCULINE;
-
     private static final String ENGLISH_IVY = "Amazon US English (Ivy)";
     private static final String ENGLISH_SALLI = "Amazon US English (Salli)";
     private static final String ENGLISH_KIMBERLY = "Amazon US English (Kimberly)";
@@ -270,21 +268,19 @@ public final class TtsPresets {
     }
 
     public enum VoiceLanguage {
-        ENGLISH("en-US", "en-us"),
-        SPANISH("es-ES", "es"),
-        PORTUGUESE("pt-BR", "pt-br"),
-        POLISH("pl-PL", "pl"),
-        FRENCH("fr-FR", "fr-fr"),
-        GERMAN("de-DE", "de"),
-        ITALIAN("it-IT", "it"),
-        DUTCH("nl-NL", "nl");
+        ENGLISH("en-US"),
+        SPANISH("es-ES"),
+        PORTUGUESE("pt-BR"),
+        POLISH("pl-PL"),
+        FRENCH("fr-FR"),
+        GERMAN("de-DE"),
+        ITALIAN("it-IT"),
+        DUTCH("nl-NL");
 
         public final String locale;
-        public final String espeakVoice;
 
-        VoiceLanguage(String locale, String espeakVoice) {
+        VoiceLanguage(String locale) {
             this.locale = locale;
-            this.espeakVoice = espeakVoice;
         }
 
         public static VoiceLanguage fromOrdinal(int index) {

@@ -7,12 +7,9 @@ import com.ttschat.tts.TtsPresets.VoiceLanguage;
 import com.ttschat.tts.VoiceProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmScreen;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
-import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -30,8 +27,6 @@ public final class VoiceClient {
         }
     });
     private static VoiceProvider failedProvider;
-    private static WeakReference<ClientPacketListener> googleSession = new WeakReference<>(null);
-    private static boolean googleAllowed;
 
     private VoiceClient() {
     }
@@ -47,42 +42,6 @@ public final class VoiceClient {
         if (connection == null) {
             return;
         }
-        // A server can send unsolicited speech packets. A configured key alone never authorizes billing.
-        if (provider == VoiceProvider.GOOGLE && GoogleTts.configured()) {
-            if (googleSession.get() != connection) {
-                googleSession = new WeakReference<>(connection);
-                googleAllowed = false;
-                //#if MC>=26.1
-                var previous = minecraft.gui.screen();
-                //#else
-                //$$ var previous = minecraft.screen;
-                //#endif
-                var prompt = new ConfirmScreen(allowed -> {
-                    if (minecraft.getConnection() != connection) {
-                        return;
-                    }
-                    //#if MC>=26.1
-                    minecraft.gui.setScreen(previous);
-                    //#else
-                    //$$ minecraft.setScreen(previous);
-                    //#endif
-                    googleAllowed = allowed;
-                    if (allowed) {
-                        speak(trimmed, provider, language, mode);
-                    }
-                }, Texts.translatable("tts.google.title"), Texts.translatable("tts.google.consent"));
-                //#if MC>=26.1
-                minecraft.setScreenAndShow(prompt);
-                //#else
-                //$$ minecraft.setScreen(prompt);
-                //#endif
-                return;
-            }
-            if (!googleAllowed) {
-                return;
-            }
-        }
-
         // Read Minecraft state on the main thread before handing the snapshot to the worker.
         Set<String> players = new HashSet<>();
         for (var player : connection.getOnlinePlayers()) {
@@ -98,12 +57,10 @@ public final class VoiceClient {
     private static void synthesizeAndPlay(String text, VoiceProvider provider, VoiceLanguage language,
                                           int mode, Set<String> players) {
         try {
-            String local = SpeechText.prepare(text, language, players);
-            String spoken = LocalGrammar.check(local, language, players);
+            String spoken = SpeechText.prepare(text, language, players);
             byte[] pcm = switch (provider) {
                 case TTSTOOL -> CloudTts.synthesize(spoken, TtsPresets.resolveVoiceName(language, mode), TtsPresets.resolvePitch(mode));
-                case ESPEAK -> EspeakTts.synthesize(spoken, language, mode);
-                case GOOGLE -> GoogleTts.synthesize(spoken, language, mode);
+                case SPEECHSTER -> SpeechSterTts.synthesize(spoken, language, mode);
             };
             ClientSmoke.synthesized(pcm.length + " bytes, voice chat ready=" + VoiceChatFeed.isReady());
             if (VoiceChatFeed.isReady()) {

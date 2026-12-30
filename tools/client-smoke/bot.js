@@ -54,7 +54,7 @@ async function main () {
     () => has('tts.client_missing') || has('needs the TTS Chat mod') ? null : 'no client_missing notice')
 
   await step('invalid variant is rejected',
-    () => bot.chat('/tts google english feminine 9'), 2500,
+    () => bot.chat('/tts speechster english feminine 9'), 2500,
     () => has('enabled') ? 'accepted variant 9' : null)
 
   await step('/tts off',
